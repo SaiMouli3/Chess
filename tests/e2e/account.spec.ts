@@ -1,4 +1,5 @@
-import { buy, code, expect, login, test, who } from "./kit";
+import { flatClock, buy, code, expect, login, test, who } from "./kit";
+flatClock();
 test("a gift is private, opens once, and moves to the recipient", async ({ page, browser }) => {
   test.setTimeout(90_000); await buy(page, "05-20-01", "A gift from a test", undefined, { q: "&gift=1" }); await page.getByRole("button", { name: "Create gift link" }).click(); const url = await page.getByLabel("Gift link").inputValue(); expect(url).toContain("/gift/");
   const r = await (await browser.newContext({ extraHTTPHeaders: { "x-real-ip": "10.9.9.3" }, reducedMotion: "reduce" })).newPage(); await r.goto(url); await expect(r.getByRole("heading", { level: 1 })).toContainText("saved this moment for you."); await expect(r.getByText("Theo", { exact: true })).toBeVisible();

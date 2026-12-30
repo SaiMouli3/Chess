@@ -14,6 +14,15 @@ const StageContext = createContext<Ctx | null>(null);
 interface Props { children: ReactNode; className?: string; window?: Window; selected?: number | null; ref?: Ref<ClockHandle>; intro?: boolean; parallax?: boolean; onReady?: () => void }
 type Two = { win: Window; from: Window; to: Window; at: number; hover: { s: number; span: number } | null; pulse: { s: number; at: number; ms: number } | null; sweep: { s: number; at: number; ms: number } | null; dim: number; dimTo: number; dirty: boolean };
 
+/** Without a graphics card the browser would compute every pixel on the processor and freeze the page, so the 2D clock is the better one. */
+let gpu: boolean | undefined;
+function hasGpu(): boolean {
+  if (gpu !== undefined) return gpu;
+  const c = document.createElement("canvas"), g = c.getContext("webgl2", { failIfMajorPerformanceCaveat: true }); if (!g) return (gpu = false);
+  const x = g.getExtension("WEBGL_debug_renderer_info"), name = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension("WEBGL_lose_context")?.loseContext();
+  return (gpu = !/swiftshader|llvmpipe|software|basic render/i.test(name));
+}
+
 /**
  * Hosts the timepiece. The 2D version is always there first: server-rendered plate, then live data.
  * WebGL loads afterwards and takes over only if it proves it can run. Neither path touches React per frame.
@@ -80,7 +89,7 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
     // Any key, tap or scroll ends the opening at once.
     const skip = () => { engine.current?.skip(); html.removeAttribute("data-intro"); }, ways = ["keydown", "pointerdown", "wheel", "touchmove"]; if (first) for (const w of ways) window.addEventListener(w, skip, { once: true, passive: true });
     const load = async () => {
-      if (forced === "canvas") return giveUp();
+      if (forced === "canvas" || (forced !== "webgl" && !hasGpu())) return giveUp();
       try {
         const [{ ClockEngine }] = await Promise.all([import("@/lib/clock/engine"), document.fonts?.load("16px GeistMono").catch(() => {})]);
         if (dead || !glCanvas.current) return;
@@ -90,6 +99,7 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
           onFirstFrame: () => { setGl(true); if (first && html.dataset.intro) { html.dataset.intro = "2"; late = window.setTimeout(() => html.removeAttribute("data-intro"), 2300); } else html.removeAttribute("data-intro"); latest.current.onReady?.(); } });
         engine.current = e; layout();
         const L = latest.current; e.setData(L.av.claimed, L.av.pending); e.setWindow(L.win, false); e.setSelected(L.selected);
+        await e.warm(); if (dead) return;
         const kind: Intro = first ? "full" : "short"; e.play(kind); e.start();
         glCanvas.current.addEventListener("webglcontextlost", (x) => { x.preventDefault(); if (!dead) { engine.current = null; giveUp(); } }, { once: true });
       } catch { if (!dead) giveUp(); }

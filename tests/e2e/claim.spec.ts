@@ -1,4 +1,5 @@
-import { approve, buy, choose, expect, pay, test, toCheckout, who, write } from "./kit";
+import { flatClock, approve, buy, choose, expect, pay, test, toCheckout, who, write } from "./kit";
+flatClock();
 test("claims a second, waits for review, goes public, is shared and edited", async ({ page, browser }) => {
   test.setTimeout(110_000); const email = await buy(page, "04-10-01", "The whole journey", undefined, { photo: true });
   await expect(page.getByText("Your second is reserved. Your story is awaiting review.")).toBeVisible();

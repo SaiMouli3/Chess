@@ -320,6 +320,8 @@ export class ClockEngine {
   play(kind: Intro) { this.intro = { kind: this.o.reducedMotion ? "none" : kind, at: performance.now() }; }
   skip() { if (this.intro.kind === "full") this.intro = { kind: "full", at: Math.min(this.intro.at, performance.now() - 2600) }; }
 
+  /** Compiles shaders in the background where the browser can, so the page stays responsive. */
+  async warm() { try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* they compile on first use instead */ } }
   start() { if (this.running || this.disposed || document.hidden) return; this.running = true; this.last = performance.now(); this.slow = 0; this.frames = 0; this.raf = requestAnimationFrame(this.loop); }
   stop() { this.running = false; cancelAnimationFrame(this.raf); }
   dispose() {

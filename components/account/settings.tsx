@@ -1,4 +1,5 @@
 "use client";
+import { modernZone } from "@/lib/time";
 import { useEffect, useState } from "react";
 import { limits } from "@/config/site";
 import { ApiError, api } from "@/lib/client/api";
@@ -6,7 +7,7 @@ import { timeFormat } from "@/lib/client/prefs";
 import { Dialog } from "@/components/ui/dialog";
 export function Settings({ user }: { user: { email: string; displayName: string; timezone: string; timeFormat: "12h" | "24h"; notifyRenewal: boolean; notifyProduct: boolean } }) {
   const [v, set] = useState(user), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null), [busy, setBusy] = useState(false), [zones, setZones] = useState([user.timezone]), [del, setDel] = useState(false), [confirm, setConfirm] = useState(""), [derr, setDerr] = useState("");
-  useEffect(() => { const all = ((Intl as any).supportedValuesOf?.("timeZone") ?? []) as string[]; setZones(["UTC", ...all.filter((z) => z !== "UTC")]); }, []); const up = (p: Partial<typeof user>) => { set((x) => ({ ...x, ...p })); setMsg(null); };
+  useEffect(() => { const all = ((Intl as any).supportedValuesOf?.("timeZone") ?? []) as string[]; setZones(["UTC", ...new Set(all.map((z) => modernZone[z] ?? z).filter((z) => z !== "UTC"))]); }, []); const up = (p: Partial<typeof user>) => { set((x) => ({ ...x, ...p })); setMsg(null); };
   return <div className="max-w-xl"><h1 className="h1 mb-10">Settings</h1><form className="grid gap-7" onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { const { email: _e, ...b } = v; await api("/api/account", { method: "PATCH", body: b }); timeFormat.set(v.timeFormat); setMsg({ ok: true, t: "Saved." }); } catch (x) { setMsg({ ok: false, t: (x as ApiError).message }); } setBusy(false); }}>
     <div className="field"><label htmlFor="em">Email</label><input id="em" className="input text-ink2!" value={v.email} readOnly /><p className="hint">Your email is how you sign in, so it cannot be changed here.</p></div><div className="field"><label htmlFor="dn">Display name</label><input id="dn" className="input" maxLength={limits.displayName} value={v.displayName} onChange={(e) => up({ displayName: e.target.value })} /></div>
     <div className="field"><label htmlFor="tz">Timezone</label><select id="tz" className="input" value={v.timezone} onChange={(e) => up({ timezone: e.target.value })}>{zones.map((z) => <option key={z}>{z}</option>)}</select></div>

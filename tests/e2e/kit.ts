@@ -2,7 +2,7 @@ import { expect, test as base, type Page } from "@playwright/test";
 import sharp from "sharp";
 /** Each test looks like a different visitor, so rate limits stay on and tests stay independent. */
 export const test = base.extend<{ errors: string[] }>({
-  context: async ({ context }, use) => { await context.setExtraHTTPHeaders({ "x-real-ip": `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join(".")}` }); await context.addInitScript(() => { try { if (!sessionStorage.getItem("first")) localStorage.setItem("seen", "1"); } catch { /* fine */ } }); await use(context); },
+  context: async ({ context }, use) => { await context.setExtraHTTPHeaders({ "x-real-ip": `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join(".")}` }); await context.addInitScript(() => { try { if (!sessionStorage.getItem("first")) localStorage.setItem("seen", "1"); if (!sessionStorage.getItem("renderer")) sessionStorage.setItem("renderer", "webgl"); } catch { /* fine */ } }); await use(context); },
   errors: [async ({ page }, use) => { const e: string[] = []; page.on("pageerror", (x) => e.push(x.message)); page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|GPU|WebGL/.test(m.text())) e.push(m.text()); }); await use(e); expect(e, "the page must not log errors").toEqual([]); }, { auto: true }],
 });
 export { expect };
@@ -23,3 +23,5 @@ export async function pay(page: Page, outcome: string | RegExp = /^Pay$/) { awai
 export async function buy(page: Page, slug: string, headline: string, email = who("buyer"), o: { photo?: boolean; q?: string } = {}) { await choose(page, slug, o.q); if (o.q) await page.getByLabel("Your name").fill("Theo"); await write(page, headline, o); await toCheckout(page, email); await pay(page); await expect(page.getByRole("heading", { level: 1 })).toContainText(/second is (yours|theirs)/, { timeout: 25_000 }); return email; }
 export async function approve(page: Page, headline: string) { await login(page, "admin@example.com", "/admin/moderation"); const row = page.getByRole("listitem").filter({ hasText: headline }); await row.getByRole("button", { name: "Approve", exact: true }).click(); await expect(row).toHaveCount(0); }
 export const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "no sideways scrolling").toBeLessThanOrEqual(0);
+/** The 3D clock is slow without a graphics card. Flows that are not about it use the 2D one; the main purchase journey and every clock test keep 3D. */
+export const flatClock = () => test.beforeEach(async ({ context }, info) => { if (!info.title.startsWith("claims a second")) await context.addInitScript(() => { try { sessionStorage.setItem("renderer", "canvas"); } catch { /* fine */ } }); });

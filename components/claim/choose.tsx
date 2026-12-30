@@ -19,20 +19,29 @@ import { formatCountdown, formatLocal, formatSecond, localToUtcSecond, nextOccur
 import { Steps } from "./steps";
 import { TimePicker } from "./time-picker";
 
+/** Working out the offset of 400 zones takes a while on a phone, so it happens in small steps after the page is usable. */
+function useZones(home: string | null): [string, string][] {
+  const [all, set] = useState<[string, string][]>([]), label = (z: string) => `${z.replace(/_/g, " ")} (${z === "UTC" ? "world clock" : offsetLabel(z)})`;
+  useEffect(() => {
+    const names = [...new Set((((Intl as any).supportedValuesOf?.("timeZone") ?? []) as string[]).map((z) => modernZone[z] ?? z))].filter((z) => z !== "UTC").sort(), out: [string, string][] = []; let i = 0, t: ReturnType<typeof setTimeout>;
+    const step = () => { const end = performance.now() + 8; while (i < names.length && performance.now() < end) { const z = names[i++]; out.push([z, label(z)]); } if (i < names.length) t = setTimeout(step, 16); else set(out); };
+    t = setTimeout(step, 600); return () => clearTimeout(t);
+  }, []);
+  return useMemo(() => [["UTC", label("UTC")], ...(home && home !== "UTC" ? [[home, label(home)] as [string, string]] : []), ...all.filter(([z]) => z !== home)], [home, all]);
+}
 export function Choose({ initial, gift }: { initial: number | null; gift: boolean }) {
   const draft = useDraft(), av = useAvailability(), router = useRouter(), home = useZone();
   const [zone, setZone] = useState("UTC"), [hint, setHint] = useState<"birth" | "memory" | "lucky" | null>(null), [lucky, setLucky] = useState(""), [info, setInfo] = useState<SecondInfo | null>(null), [err, setErr] = useState(""), [view, setView] = useState<Moment | null>(null), started = useRef(false), box = useRef<HTMLDivElement>(null);
-  const second = draft?.second ?? null, pick = (s: number) => setDraft({ second: s, previewed: false }), ex = useExplorer(pick);
+  const second = draft?.second ?? initial ?? toSecond(11, 11, 12), pick = (s: number) => setDraft({ second: s, previewed: false }), ex = useExplorer(pick);
   useEffect(() => {
     if (!draft || started.current) return; started.current = true; track("claim_started", undefined, { once: true });
     const p: Parameters<typeof setDraft>[0] = {}; if (initial !== null) p.second = initial; else if (draft.second === null) p.second = toSecond(11, 11, 12);
     if (gift && !draft.gift) p.gift = { senderName: draft.displayName, recipientName: "", privateMessage: "" }; if (Object.keys(p).length) setDraft(p);
   }, [draft, initial, gift]);
-  useEffect(() => { if (second === null) return; let on = true; setErr(""); const t = setTimeout(() => api<SecondInfo>(`/api/second/${toSlug(second)}`).then((r) => { if (on) { setInfo(r); if (r.status === "available") track("second_selected", second); } }, (e) => on && setErr(e.message)), 220); return () => { on = false; clearTimeout(t); }; }, [second, av.version]);
-  const zones = useMemo(() => { const all = (Intl as any).supportedValuesOf?.("timeZone") as string[] | undefined; return ["UTC", ...(home && home !== "UTC" ? [home] : []), ...(all ?? []).map((z) => modernZone[z] ?? z).filter((z) => z !== home && z !== "UTC").sort()]; }, [home]);
+  useEffect(() => { let on = true; setErr(""); const t = setTimeout(() => api<SecondInfo>(`/api/second/${toSlug(second)}`).then((r) => { if (on) { setInfo(r); if (r.status === "available") track("second_selected", second); } }, (e) => on && setErr(e.message)), 220); return () => { on = false; clearTimeout(t); }; }, [second, av.version]);
+  const zones = useZones(home);
   const free = (s: number) => !av.claimed.has(s) && !av.pending.has(s);
-  const special = useMemo(() => [...secondsInTier("iconic"), ...secondsInTier("premium"), ...secondsInTier("repeating")].filter((s) => av.ready && !av.claimed.has(s) && !av.pending.has(s)).slice(0, 8), [av]);
-  if (second === null) return <div className="page wrap"><Steps at={0} /><h1 className="h1">Find your moment.</h1><div className="skel mt-10 h-32 w-full max-w-lg" /></div>;
+  const special = useMemo(() => !av.ready ? [] : [...secondsInTier("iconic"), ...secondsInTier("premium"), ...secondsInTier("repeating")].filter((s) => av.ready && !av.claimed.has(s) && !av.pending.has(s)).slice(0, 8), [av]);
   const now = serverNow(), shown = zone === "UTC" ? second : utcToLocalSecond(second, zone, now), fresh = info?.second === second ? info : null, open = fresh?.status === "available";
   const other = zone !== "UTC" ? zone : home && home !== "UTC" ? home : null, local = (s: number) => pick(zone === "UTC" ? s : localToUtcSecond(s, zone, now));
   const suggest = (k: "birth" | "memory" | "lucky") => { setHint(k); if (k !== "lucky" && home) setZone(home); if (k !== "lucky") setTimeout(() => box.current?.querySelector("input")?.focus(), 50); };
@@ -42,7 +51,7 @@ export function Choose({ initial, gift }: { initial: number | null; gift: boolea
       <div className="split"><div className="grid gap-7">
         <h1 className="h1">{draft?.gift ? "Find their moment." : "Find your moment."}</h1>
         <div ref={box}><TimePicker value={shown} onChange={local} label={`Time in ${zone}`} /></div>
-        <div className="field max-w-sm"><label htmlFor="tz">Timezone</label><select id="tz" className="input" value={zone} onChange={(e) => setZone(e.target.value)}>{zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")} ({z === "UTC" ? "world clock" : offsetLabel(z)})</option>)}</select></div>
+        <div className="field max-w-sm"><label htmlFor="tz">Timezone</label><select id="tz" className="input" value={zone} onChange={(e) => setZone(e.target.value)}>{zones.map(([z, l]) => <option key={z} value={z}>{l}</option>)}</select></div>
         <div className="text-ink2 grid gap-2 text-[15px]" aria-live="polite">
           {zone !== "UTC" && <p><span className="num text-ink">{formatSecond(shown)}</span> in {zone.replace(/_/g, " ")} is <span className="num text-ink">{formatSecond(second)} UTC</span>. Your reservation is always kept in UTC.</p>}
           {other && zone === "UTC" && <p className="num">{formatLocal(nextOccurrence(second, now), other)} where you are. Next in <Ticking render={(_, e) => formatCountdown(nextOccurrence(second, e) - e)} />.</p>}

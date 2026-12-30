@@ -48,8 +48,9 @@ export const formatMoney = (minor: number, currency: string = commerce.currency)
     style: "currency", currency, minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
   }).format(minor / 100);
 
+let byTier: Record<Tier, number[]> | undefined;
+/** Sorted once for the whole day, then remembered. */
 export function secondsInTier(tier: Tier): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < SECONDS_PER_DAY; i++) if (tierOf(i) === tier) out.push(i);
-  return out;
+  if (!byTier) { byTier = Object.fromEntries(tiers.map((t) => [t, [] as number[]])) as Record<Tier, number[]>; for (let s = 0; s < SECONDS_PER_DAY; s++) byTier[tierOf(s)].push(s); }
+  return byTier[tier];
 }
