@@ -1,0 +1,13 @@
+import { z } from "zod";
+import { limits } from "@/config/site";
+import { deleteAccount, exportData } from "@/lib/server/account";
+import { logout, requireUser } from "@/lib/server/auth";
+import { asUser } from "@/lib/server/db";
+import { AppError } from "@/lib/server/errors";
+import { body, json, route } from "@/lib/server/http";
+import { isTimeZone } from "@/lib/time";
+import { cleanText } from "@/lib/validation";
+export const GET = route(async () => { const u = await requireUser(); return new Response(JSON.stringify(await exportData(u.id), null, 2), { headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="my-data.json"', "cache-control": "private, no-store" } }); });
+export const PATCH = route(async (req) => { const u = await requireUser(), p = await body(req, z.object({ displayName: z.string().transform(cleanText).pipe(z.string().max(limits.displayName)), timezone: z.string().refine(isTimeZone, "Choose a timezone from the list."), timeFormat: z.enum(["12h", "24h"]), notifyRenewal: z.boolean(), notifyProduct: z.boolean() }));
+  await asUser(u.id, (db) => db.query(`update profiles set display_name = $2, timezone = $3, preferred_time_format = $4, notify_renewal = $5, notify_product = $6 where id = $1`, [u.id, p.displayName, p.timezone, p.timeFormat, p.notifyRenewal, p.notifyProduct])); return json({ ok: true }); });
+export const DELETE = route(async (req) => { const u = await requireUser(), p = await body(req, z.object({ confirm: z.string() })); if (p.confirm.trim().toLowerCase() !== u.email) throw new AppError(422, "confirm", "Type your email address exactly to confirm.", { confirm: "This does not match your email address." }); await deleteAccount(u.id); await logout(); return json({ ok: true }); });

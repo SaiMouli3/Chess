@@ -1,0 +1,3 @@
+"use client";
+import Link from "next/link";
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) { return <div className="page wrap grid gap-5 justify-items-start"><h1 className="h1">Something stopped.</h1><p className="lead">The clock is still running, but this page did not load. If you were paying, your payment is safe and will show in your account.</p>{error.digest && <p className="hint num">Reference {error.digest}</p>}<div className="flex flex-wrap items-center gap-7 mt-3"><button className="btn btn-gold" onClick={reset}>Try again</button><Link className="link" href="/">Return to the clock</Link></div></div>; }

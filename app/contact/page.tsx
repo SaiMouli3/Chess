@@ -1,0 +1,6 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { site } from "@/config/site";
+export const metadata: Metadata = { title: "Contact", alternates: { canonical: "/contact" } };
+const ways = [["Change, hide or delete your story", "/dashboard", "My moments"], ["Find a receipt or see a refund", "/dashboard/billing", "Payments"], ["Read how it works and what it costs", "/how-it-works", "How it works"]];
+export default function Page() { return <div className="page wrap narrow"><h1 className="h1">Contact</h1>{site.contactEmail ? <p className="lead mt-6">Write to <a className="link" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. Please include the second your question is about.</p> : <p className="notice mt-8">A contact address has not been set up yet. The owner of this site must add one before launch.</p>}<h2 className="h3 mt-14 mb-4">You can do this right away</h2><ul className="rows list-none p-0 m-0">{ways.map(([t, h, l]) => <li key={h} className="flex flex-wrap items-center justify-between gap-x-6 py-2"><span className="text-ink2">{t}</span><Link className="link" href={h}>{l}</Link></li>)}</ul><p className="text-ink2 mt-8">To report a story, open it and choose Report content.</p></div>; }

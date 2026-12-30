@@ -1,0 +1,52 @@
+import type { Category } from "@/config/site";
+import type { Scene } from "./scenes";
+/** Fictional people and events, written for this product. Always marked as demo in the database and on screen. */
+export interface Story { at: string | number; name: string; headline: string; message?: string; category: Category; scene?: [Scene, string]; url?: string; location?: string; dedication?: string }
+export const fixed: Story[] = [
+  { at: "18:45:12", name: "Theo", headline: "Mum, this one is yours", message: "You sang while you cooked. The house still knows the tune.", category: "family", scene: ["window", "One lit window with a flowering plant, in a dark house at night"], dedication: "Rosalind" },
+  { at: "11:11:11", name: "Noor and Eli", headline: "For the person who changed my life", message: "You asked if the seat was taken. It has been yours ever since.", category: "love", scene: ["rain", "City lights blurred through a rainy train window"] },
+  { at: "00:00:00", name: "Hollis", headline: "I stayed up for this", message: "Seven years old, on the stairs, waiting to see what midnight looked like.", category: "memory", scene: ["stars", "Two small figures under the Milky Way"] },
+  { at: "12:00:00", name: "Paper Lantern Books", headline: "We opened the door at noon", message: "One shop, four thousand books, and a cat who thinks they are all hers.", category: "business", scene: ["lamp", "A desk lamp shining on an open book"], url: "https://example.com/paper-lantern", location: "Porto" },
+  { at: "04:32:17", name: "Amara", headline: "The moment she was born", message: "Three weeks early, two minutes of silence, then the loudest sound in the world.", category: "birthday", scene: ["ridge", "First sunlight over layered mountains"] },
+  { at: "23:59:59", name: "Jun", headline: "One last look at the day", category: "other", scene: ["skyline", "Lit apartment windows against a dusk skyline"] },
+  { at: "06:00:00", name: "Coach Bex", headline: "Every morning, wet shoes", message: "Forty-one of us finished. Nobody finished alone.", category: "achievement", scene: ["field", "Low sun over long grass and a single tree"], dedication: "The Tuesday runners" },
+  { at: "20:20:20", name: "Marguerite", headline: "Dance with me in the kitchen", category: "love" },
+  { at: "07:07:07", name: "Ines", headline: "Dad's lucky number", message: "He never won anything with it. He won everything else.", category: "family" },
+  { at: "22:22:22", name: "Sol", headline: "Make a wish, then do the work", category: "creator" },
+  { at: "03:15:42", name: "Ravi", headline: "It finally compiled", message: "The bug was a semicolon. The semicolon was mine.", category: "achievement" },
+  { at: "09:41:08", name: "Oddkin Studio", headline: "First customer", message: "She ordered one mug. We packed it like a crown.", category: "business", url: "https://example.com/oddkin" },
+  { at: "17:03:26", name: "Leocadia", headline: "The bench by the harbour", message: "Same bench, every Sunday, thirty-four years.", category: "memory", scene: ["harbour", "Two people on a pier facing harbour lights"], location: "Trieste" },
+  { at: "21:10:55", name: "Tomasz", headline: "She said yes before I finished", category: "love", scene: ["sea", "Moonlight on calm sea"] },
+  { at: "02:47:30", name: "Night Shift, Ward 6", headline: "Still here", message: "For everyone awake so that others can sleep.", category: "other" },
+  { at: "13:37:00", name: "pixelwren", headline: "My first game has a player", message: "It was my brother. It still counts.", category: "creator", url: "https://example.com/pixelwren" },
+  { at: "16:20:44", name: "Odile", headline: "Grandpa's train was always late", message: "So we learned to love platforms.", category: "family" },
+  { at: "05:58:12", name: "Kofi", headline: "The long drive home", message: "Nine hours, one cassette, no regrets.", category: "memory", scene: ["road", "Headlights on an empty road under the stars"] },
+  { at: "10:26:33", name: "Mireille", headline: "Chapter one is finished", message: "Only thirty more, and the rest of my life.", category: "creator" },
+  { at: "14:14:14", name: "Bo and Fen", headline: "Two of us, twice", category: "birthday", dedication: "The twins" },
+  { at: "19:05:09", name: "Alasdair", headline: "He waited at the gate", message: "Best dog. Worst guard dog.", category: "memory" },
+  { at: "08:02:51", name: "Yuki", headline: "Snow on the first day", message: "New town, new boots, one kind neighbour with a shovel.", category: "memory", scene: ["snow", "A cabin with lit windows in falling snow"], location: "Otaru" },
+  { at: "01:23:45", name: "Priya", headline: "I passed", message: "Third try. Do not let anyone tell you what a third try means.", category: "achievement" },
+  { at: "15:33:07", name: "Fernhill Bakery", headline: "The last loaf of the day is free", category: "business", url: "https://example.com/fernhill" },
+  { at: "21:21:21", name: "Desmond", headline: "I owe you a pizza", message: "It is in writing now.", category: "other" },
+  { at: "23:04:18", name: "Sunniva", headline: "The sky moved", message: "We forgot to take a photograph for a whole hour.", category: "memory", scene: ["aurora", "Green aurora above a dark pine forest"], location: "Tromsø" },
+  { at: "12:34:56", name: "Count von Lew", headline: "In order, for once", category: "other" },
+  { at: "06:49:27", name: "Halima", headline: "First day of school. Mine, not hers.", message: "Forty-six years old, new pencil case.", category: "achievement" },
+  { at: "18:18:18", name: "The Okonjos", headline: "Dinner is ready", message: "Wherever you all are, sit down for a second.", category: "family" },
+  { at: "11:52:03", name: "Wren", headline: "One year without a cigarette", category: "achievement" },
+  { at: "20:47:39", name: "Ilse", headline: "He learned my language", message: "Badly, and entirely for me.", category: "love" },
+  { at: "10:10:10", name: "Small Hours Radio", headline: "Hands in the happy position", message: "Every watch advert, every shop window, every day.", category: "creator" },
+];
+/** Placed near the current time whenever the demonstration starts, so the clock always has something coming up. */
+export const rolling: (Story & { at: number })[] = [
+  { at: -420, name: "Cleo", headline: "We kept the ticket stubs", category: "memory" },
+  { at: -160, name: "Mateus", headline: "Thirty, and still climbing", category: "birthday", scene: ["ridge", "Sunrise behind blue mountain ridges"] },
+  { at: -48, name: "Anselm", headline: "Thank you for the piano", message: "I play it every evening. The neighbours have opinions.", category: "family" },
+  { at: 55, name: "Lior", headline: "Look up", message: "Somewhere, someone you love is under the same sky.", category: "love", scene: ["stars", "The Milky Way above two people on a hill"] },
+  { at: 75, name: "Greta", headline: "Three", category: "birthday" },
+  { at: 76, name: "Greta's sister", headline: "Two", category: "birthday" },
+  { at: 77, name: "Greta's other sister", headline: "One. Happy birthday!", message: "We could not agree on a card, so we bought three seconds.", category: "birthday" },
+  { at: 150, name: "Tidewater Boats", headline: "She floats", message: "Eleven months in a garage. One minute in the water.", category: "business", scene: ["sea", "Moon over open water"], url: "https://example.com/tidewater" },
+  { at: 280, name: "Emre", headline: "Call your brother", category: "family" },
+  { at: 460, name: "Vashti", headline: "The night we got lost", message: "Best wrong turn I ever took.", category: "love", scene: ["harbour", "Harbour lights reflected in dark water"] },
+  { at: 720, name: "Pell", headline: "Tea first, then the world", category: "other" },
+];
