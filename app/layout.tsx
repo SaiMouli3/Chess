@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#080909", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 // Runs before first paint: decides whether this is a first visit that gets the opening sequence.
-const boot = `(function(){var d=document.documentElement;d.classList.add('js');try{if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!localStorage.getItem('seen')&&sessionStorage.getItem('renderer')!=='canvas'){d.dataset.intro='1';localStorage.setItem('seen','1');setTimeout(function(){delete d.dataset.intro},2600)}}catch(e){}})()`;
+const boot = `(function(){var d=document.documentElement;d.classList.add('js');try{if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!localStorage.getItem('seen')&&sessionStorage.getItem('renderer')!=='canvas'){d.dataset.intro='1';localStorage.setItem('seen','1');setTimeout(function(){if(d.dataset.intro==='1')delete d.dataset.intro},2600)}}catch(e){}})()`;
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined, user = await getUser();

@@ -28,7 +28,7 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
     pulse(s, ms = 2200) { engine.current?.pulse(s, ms); two.current.pulse = { s, at: performance.now(), ms }; },
     sweep(s, ms = 1100) { engine.current?.sweep(s, ms); two.current.sweep = { s, at: performance.now(), ms }; },
     dim(v) { engine.current?.dim(v); two.current.dimTo = v; }, focus(s, v) { engine.current?.focus(s, v); },
-    hover(s, span = 300) { engine.current?.setHover(s, span); two.current.hover = s === null ? null : { s, span }; two.current.dirty = true; }, skipIntro() { engine.current?.skip(); },
+    hover(s, span = 300) { engine.current?.setHover(s, span); two.current.hover = s === null ? null : { s, span }; two.current.dirty = true; }, skipIntro() { engine.current?.skip(); document.documentElement.removeAttribute("data-intro"); },
   }), []);
 
   const layout = useCallback(() => {
@@ -72,11 +72,13 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
 
   // WebGL
   useEffect(() => {
-    let dead = false, e: ClockEngine | null = null; const html = document.documentElement;
+    let dead = false, late = 0, e: ClockEngine | null = null; const html = document.documentElement;
     const giveUp = () => { html.removeAttribute("data-intro"); setGl(false); latest.current.onReady?.(); };
     const forced = new URLSearchParams(location.search).get("renderer") ?? (() => { try { return sessionStorage.getItem("renderer"); } catch { return null; } })();
     if (forced) try { sessionStorage.setItem("renderer", forced); } catch { /* fine */ }
     const first = intro && html.dataset.intro === "1";
+    // Any key, tap or scroll ends the opening at once.
+    const skip = () => { engine.current?.skip(); html.removeAttribute("data-intro"); }, ways = ["keydown", "pointerdown", "wheel", "touchmove"]; if (first) for (const w of ways) window.addEventListener(w, skip, { once: true, passive: true });
     const load = async () => {
       if (forced === "canvas") return giveUp();
       try {
@@ -85,7 +87,7 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
         const coarse = matchMedia("(pointer: coarse)").matches, low = coarse || ((navigator as any).deviceMemory ?? 8) <= 4;
         e = new ClockEngine(glCanvas.current, { now: nowSecond, quality: low ? "low" : "high", reducedMotion: latest.current.reduced, force: forced === "webgl",
           onSlow: () => { engine.current = null; e?.dispose(); e = null; try { sessionStorage.setItem("renderer", "canvas"); } catch { /* fine */ } giveUp(); },
-          onFirstFrame: () => { setGl(true); html.removeAttribute("data-intro"); latest.current.onReady?.(); } });
+          onFirstFrame: () => { setGl(true); if (first && html.dataset.intro) { html.dataset.intro = "2"; late = window.setTimeout(() => html.removeAttribute("data-intro"), 2300); } else html.removeAttribute("data-intro"); latest.current.onReady?.(); } });
         engine.current = e; layout();
         const L = latest.current; e.setData(L.av.claimed, L.av.pending); e.setWindow(L.win, false); e.setSelected(L.selected);
         const kind: Intro = first ? "full" : "short"; e.play(kind); e.start();
@@ -94,7 +96,7 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
     };
     // First paint and first interaction win over the heavy renderer.
     const id = first ? window.setTimeout(load, 0) : window.setTimeout(load, 120);
-    return () => { dead = true; clearTimeout(id); engine.current = null; e?.dispose(); setGl(false); };
+    return () => { dead = true; clearTimeout(id); for (const w of ways) window.removeEventListener(w, skip); if (late) { clearTimeout(late); html.removeAttribute("data-intro"); } engine.current = null; e?.dispose(); setGl(false); };
   }, [intro, layout]);
 
   useEffect(() => {
@@ -111,7 +113,7 @@ export function ClockStage({ children, className, window: win = DAY, selected = 
   }, [parallax, reduced, gl]);
 
   const ctx = useMemo<Ctx>(() => ({ slot: (el) => { slotEl.current = el; }, plate, canvas, gl }), [gl]);
-  return <StageContext value={ctx}><div ref={root} className={`clock-stage ${className ?? ""}`}><canvas ref={glCanvas} className="clock-gl" aria-hidden="true" />{children}</div></StageContext>;
+  return <StageContext value={ctx}><div ref={root} className={`clock-stage ${className ?? ""}`}><canvas ref={glCanvas} className="clock-gl" aria-hidden="true" style={{ visibility: gl ? undefined : "hidden" }} />{children}</div></StageContext>;
 }
 
 /** Where the clock sits. Its box is the outer edge of the case. */

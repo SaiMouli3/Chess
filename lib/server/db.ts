@@ -49,13 +49,14 @@ export async function createPglite(dir?: string): Promise<Driver> {
 }
 
 export async function migrate(d: Driver, dir = path.join(process.cwd(), "db/migrations")) {
-  await d.exec("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
+  await d.exec("create table if not exists public.schema_migrations (name text primary key, applied_at timestamptz not null default now())");
   const done = new Set((await d.query<{ name: string }>("select name from schema_migrations")).map((r) => r.name));
   const applied: string[] = [];
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
     if (done.has(f)) continue;
+    // The path is pinned because the default starts with a schema named after the login role.
     // The file name is ours, never user input.
-    await d.exec(`begin;\n${readFileSync(path.join(dir, f), "utf8")}\ninsert into schema_migrations(name) values ('${f}');\ncommit;`);
+    await d.exec(`begin;\nset local search_path = public;\n${readFileSync(path.join(dir, f), "utf8")}\ninsert into schema_migrations(name) values ('${f}');\ncommit;`);
     applied.push(f);
   }
   return applied;

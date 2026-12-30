@@ -290,7 +290,8 @@ export class ClockEngine {
     if (l.width < 2 || l.height < 2 || l.diameter < 10) return;
     const changed = Math.abs(l.diameter - this.layout.diameter) > 1; this.layout = l;
     this.resize(); if (changed) this.labelsDirty = true;
-    if (!this.running) this.draw(performance.now());
+    // Resizing empties the surface, so it must be painted again before the browser shows it.
+    this.draw(performance.now());
   }
   setData(claimed: Bitset, pending: Bitset) {
     const d = this.stateTex.image.data as Uint8Array, idx: number[] = [];
@@ -340,8 +341,8 @@ export class ClockEngine {
     const busy = this.zoom || this.pulseT || this.sweepT || t - this.intro.at < 3700 || this.pointer.distanceToSquared(this.pointerCur) > 1e-5 || Math.abs(this.focusT.to - this.focusT.cur) > 0.002 || this.winTo.span === 60;
     if (!busy && t - this.lastDraw < 31) return;
     this.lastDraw = t; this.last = t;
+    this.adapt(dt); if (!this.running || this.disposed) return;
     this.draw(t, Math.min(dt, 100) / 1000);
-    this.adapt(dt);
   };
   private adapt(dt: number) {
     if (dt > 1000 || this.o.force) return;

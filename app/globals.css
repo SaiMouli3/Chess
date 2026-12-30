@@ -56,7 +56,7 @@
   .btn-line { border-color: rgb(255 255 255 / .2); background: transparent; color: var(--color-ink); }
   .btn-sm { min-height: 44px; padding: 0 16px; font-size: 14px; }
   .link { color: var(--color-ink); text-decoration: underline; text-decoration-color: rgb(255 255 255 / .28); text-underline-offset: 5px; background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; transition: text-decoration-color .18s, color .18s; }
-  p .link, li .link, dd .link { min-height: 0; display: inline; font-size: inherit; }
+  p .link, li .link, dd .link, .check .link { min-height: 0; display: inline; font-size: inherit; }
   .arrow { display: inline-block; transition: transform .2s var(--ease-out); }
   @media (hover: hover) {
     .btn-gold:hover:not(:disabled) { filter: brightness(1.07); }
@@ -108,6 +108,8 @@
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 html[data-intro="1"] .intro-hide { opacity: 0; }
+/* During the opening only the question and its button stand over the moving dial. */
+.hero-top, .hero .clock-face, .hero-count, .near, .local { transition: opacity .7s ease; } html[data-intro] :is(.hero-top, .hero .clock-face, .hero-count, .near, .local) { opacity: 0; transition: none; }
 @layer components {
   .dlg { border: 0; padding: 0; color: var(--color-ink); background: transparent; max-width: none; max-height: none; } .dlg::backdrop { background: rgb(5 5 5 / .78); animation: bk .25s both; } @keyframes bk { from { opacity: 0; } }
   .dlg-in { position: relative; background: var(--color-bg2); border: 1px solid var(--color-line); padding: 32px; overflow-y: auto; overscroll-behavior: contain; }
@@ -199,3 +201,8 @@ html[data-intro="1"] .intro-hide { opacity: 0; }
 
 @layer components { .mcard-dial { display: block; width: 100%; height: 100%; background: radial-gradient(circle at 30% 20%, #1c1a16, #101112 70%); } .mcard-quote { font-size: clamp(1.25rem, 1.7vw, 1.6rem) !important; line-height: 1.22; } }
 @layer components { .clock-digits small { font-size: .24em; letter-spacing: .04em; margin-left: .35em; align-self: flex-end; padding-bottom: .5em; color: var(--color-ink2); } .clock-digits small:empty { display: none; } }
+@layer components {
+  /* The close-up is larger than its canvas: let it fade out instead of ending in a straight cut. */
+  .scs .clock-gl { mask-image: linear-gradient(transparent, #000 26px calc(100% - 26px), transparent), linear-gradient(90deg, transparent, #000 26px calc(100% - 26px), transparent); mask-composite: intersect; }
+  @media (max-width: 599px) { .bill thead { display: none; } .bill tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; border-top: 1px solid var(--color-line); padding-block: 14px; } .bill td { border: 0; padding: 0; } .bill td:nth-child(even) { text-align: right; } }
+}

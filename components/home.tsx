@@ -20,15 +20,18 @@ const SHOW_MS = 7000, RECENT = 8;
  * Follows the real clock and reveals approved stories when their second arrives. The live time is never
  * slowed. There is one visible preview and one bounded list, so back-to-back seconds cannot pile up.
  */
+/** Soonest first. A story that passed while an answer was on its way moves to the end, a day from now. */
+const soonest = (l: Moment[], now = nowSecond()) => [...l].sort((a, b) => wrapSecond(a.second - Math.floor(now) - 1) - wrapSecond(b.second - Math.floor(now) - 1));
 function useLive(initialNext: Moment[], initialRecent: Moment[], onLive: (m: Moment) => void) {
   const { version } = useAvailability(), [next, setNext] = useState(initialNext), [recent, setRecent] = useState(initialRecent), [live, setLive] = useState<Moment | null>(null);
   const list = useRef(next), cb = useRef(onLive), t = useRef<ReturnType<typeof setTimeout>>(undefined); list.current = next; cb.current = onLive;
-  const load = useCallback(() => api<{ next: Moment[]; recent: Moment[] }>(`/api/moments/near?s=${Math.floor(nowSecond())}`).then((r) => { setNext(r.next); setRecent((c) => { const have = new Set(c.map((m) => m.second)); return c.length ? [...c.filter((m) => r.recent.some((x) => x.versionId === m.versionId)), ...r.recent.filter((m) => !have.has(m.second))].slice(0, RECENT) : r.recent; }); }).catch(() => {}), []);
+  const load = useCallback(() => api<{ next: Moment[]; recent: Moment[] }>(`/api/moments/near?s=${Math.floor(nowSecond())}`).then((r) => { setNext(soonest(r.next)); setRecent((c) => { const have = new Set(c.map((m) => m.second)); return c.length ? [...c.filter((m) => r.recent.some((x) => x.versionId === m.versionId)), ...r.recent.filter((m) => !have.has(m.second))].slice(0, RECENT) : r.recent; }); }).catch(() => {}), []);
   useEffect(() => { if (version) void load(); }, [version, load]);
   useEffect(() => {
     let last = -1;
     const off = onSecond((s) => {
       // After a suspended tab wakes up we resume at the true time and do not replay what was missed.
+      if (last < 0) { const l = soonest(list.current, s - 1); if (l[0]?.second !== list.current[0]?.second) { list.current = l; setNext(l); } }
       const missed = last >= 0 && wrapSecond(s - last) > 3; last = s; if (missed) { void load(); return; }
       const hit = list.current.find((m) => m.second === s); if (!hit) return;
       cb.current(hit); setLive(hit); clearTimeout(t.current); t.current = setTimeout(() => setLive(null), SHOW_MS);

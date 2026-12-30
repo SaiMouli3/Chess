@@ -22,7 +22,7 @@ export function SecondSheet({ second, onClose, onView, onChange }: { second: num
   return (
     <Dialog open={second !== null} onClose={onClose} label={second !== null ? `${formatSecond(second)} UTC` : "Second"}>
       {second !== null && <div className="grid gap-5">
-        <div><p className="text-[52px]"><StaticDigits second={second} className="justify-start!" /></p><p className="lab mt-3 num">UTC{zone ? `. ${formatLocal(nextOccurrence(second, serverNow()), zone, f === "12h")} for you` : ""}</p></div>
+        <div><p className="text-[52px]"><StaticDigits second={second} className="justify-start!" /></p><p className="lab mt-3 num">UTC{zone && zone !== "UTC" ? `. ${formatLocal(nextOccurrence(second, serverNow()), zone, f === "12h")} for you` : ""}</p></div>
         {err && <p className="notice bad" role="alert">{err}</p>}
         {!info && !err && <div className="grid gap-3" aria-label="Loading"><div className="skel h-7 w-3/5" /><div className="skel h-4 w-2/5" /><div className="skel h-12 w-full mt-3" /></div>}
         {info?.status === "available" && <><div className="flex items-baseline justify-between gap-4 border-y border-line py-4"><span>{tierLabels[info.tier]}</span><span className="num">{formatMoney(info.amount, info.currency)} for one year</span></div>
