@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
-  poweredByHeader: false, agentRules: false,
+  poweredByHeader: false, distDir: process.env.NEXT_DIST_DIR || ".next", agentRules: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg", "sharp", "@napi-rs/canvas"],
   outputFileTracingIncludes: { "/**": ["./assets/**", "./db/migrations/**"] },
   async headers() {

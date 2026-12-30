@@ -45,6 +45,8 @@ export async function moderate(admin: User, versionId: string, decision: Decisio
     const set = (status: string) => db.query(`update moment_versions set moderation_status = $2, moderation_reason = $3, moderation_category = $4, reviewed_at = now() where id = $1`, [versionId, status, reason, category]);
     if (decision === "approve") {
       if (v.moderation_status !== "pending") throw new AppError(409, "state", "This version is not waiting for review.");
+      const [leaving] = await db.query(`select 1 from orders where reservation_id = $1 and kind = 'purchase' and payment_status = 'refund_pending'`, [r.id]);
+      if (leaving) throw new AppError(409, "refunding", "This reservation is being refunded, so its story can no longer be published.");
       const [before] = await db.query(`select 1 from moment_versions where reservation_id = $1 and id <> $2 and moderation_status in ('approved','superseded','removed') and reviewed_at is not null limit 1`, [r.id, versionId]);
       await db.query(`update moment_versions set moderation_status = 'superseded' where reservation_id = $1 and moderation_status = 'approved'`, [r.id]);
       await set("approved");

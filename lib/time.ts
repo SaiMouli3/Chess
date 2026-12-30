@@ -118,3 +118,5 @@ export function addYears(d: Date, years: number): Date {
   if (r.getUTCMonth() !== month) r.setUTCDate(0);
   return r;
 }
+/** Browsers still list some cities under names their residents no longer use. Both spellings are the same zone. */
+export const modernZone: Record<string, string> = { "Asia/Calcutta": "Asia/Kolkata", "Asia/Saigon": "Asia/Ho_Chi_Minh", "Asia/Katmandu": "Asia/Kathmandu", "Asia/Rangoon": "Asia/Yangon", "Europe/Kiev": "Europe/Kyiv", "Africa/Asmera": "Africa/Asmara", "America/Godthab": "America/Nuuk", "America/Buenos_Aires": "America/Argentina/Buenos_Aires", "Atlantic/Faeroe": "Atlantic/Faroe", "Pacific/Ponape": "Pacific/Pohnpei", "Pacific/Truk": "Pacific/Chuuk" };

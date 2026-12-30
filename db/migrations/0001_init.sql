@@ -259,7 +259,8 @@ end $$;
 create trigger reservations_guard before update on reservations for each row execute function reservations_guard();
 
 -- Any change that visitors could notice bumps one counter. Realtime fan-out watches only that counter.
-create function bump_availability() returns trigger language plpgsql as $$
+-- Security definer: owners change visibility under row level security, where this table is out of reach.
+create function bump_availability() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   update availability_state set version = version + 1 where id = 1;
   return null;

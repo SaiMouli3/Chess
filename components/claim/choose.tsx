@@ -1,4 +1,5 @@
 "use client";
+import { modernZone } from "@/lib/time";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumbs, ExplorerDial, useExplorer } from "@/components/clock/explorer";
@@ -28,10 +29,10 @@ export function Choose({ initial, gift }: { initial: number | null; gift: boolea
     if (gift && !draft.gift) p.gift = { senderName: draft.displayName, recipientName: "", privateMessage: "" }; if (Object.keys(p).length) setDraft(p);
   }, [draft, initial, gift]);
   useEffect(() => { if (second === null) return; let on = true; setErr(""); const t = setTimeout(() => api<SecondInfo>(`/api/second/${toSlug(second)}`).then((r) => { if (on) { setInfo(r); if (r.status === "available") track("second_selected", second); } }, (e) => on && setErr(e.message)), 220); return () => { on = false; clearTimeout(t); }; }, [second, av.version]);
-  const zones = useMemo(() => { const all = (Intl as any).supportedValuesOf?.("timeZone") as string[] | undefined; return ["UTC", ...(home && home !== "UTC" ? [home] : []), ...(all ?? []).filter((z) => z !== home && z !== "UTC")]; }, [home]);
+  const zones = useMemo(() => { const all = (Intl as any).supportedValuesOf?.("timeZone") as string[] | undefined; return ["UTC", ...(home && home !== "UTC" ? [home] : []), ...(all ?? []).map((z) => modernZone[z] ?? z).filter((z) => z !== home && z !== "UTC").sort()]; }, [home]);
   const free = (s: number) => !av.claimed.has(s) && !av.pending.has(s);
   const special = useMemo(() => [...secondsInTier("iconic"), ...secondsInTier("premium"), ...secondsInTier("repeating")].filter((s) => av.ready && !av.claimed.has(s) && !av.pending.has(s)).slice(0, 8), [av]);
-  if (second === null) return <div className="page wrap"><Steps at={0} /><div className="skel h-14 w-2/3 max-w-md" /><div className="skel mt-10 h-32 w-full max-w-lg" /></div>;
+  if (second === null) return <div className="page wrap"><Steps at={0} /><h1 className="h1">Find your moment.</h1><div className="skel mt-10 h-32 w-full max-w-lg" /></div>;
   const now = serverNow(), shown = zone === "UTC" ? second : utcToLocalSecond(second, zone, now), fresh = info?.second === second ? info : null, open = fresh?.status === "available";
   const other = zone !== "UTC" ? zone : home && home !== "UTC" ? home : null, local = (s: number) => pick(zone === "UTC" ? s : localToUtcSecond(s, zone, now));
   const suggest = (k: "birth" | "memory" | "lucky") => { setHint(k); if (k !== "lucky" && home) setZone(home); if (k !== "lucky") setTimeout(() => box.current?.querySelector("input")?.focus(), 50); };
