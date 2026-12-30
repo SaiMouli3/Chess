@@ -42,6 +42,7 @@ describe("production fails closed", () => {
   it("starts only when complete", () => { expect(readEnv(full).APP_MODE).toBe("production"); for (const k of Object.keys(full).filter((k) => k !== "NODE_ENV")) expect(() => readEnv({ ...full, [k]: "" }), k).toThrow(/Refusing/); });
   it("refuses simulated payments, http and short secrets", () => { for (const x of [{ PAYMENT_PROVIDER: "mock" }, { NEXT_PUBLIC_SITE_URL: "http://example.com" }, { SESSION_SECRET: "short" }]) expect(() => readEnv({ ...full, ...x })).toThrow(/Refusing/); });
   it("keeps live payments out of demos", () => expect(() => readEnv({ APP_MODE: "demo", PAYMENT_PROVIDER: "dodo", DODO_ENVIRONMENT: "live" })).toThrow(/Live payments/));
+  it("locks hosted demonstrations", () => { const d = { APP_MODE: "demo", RENDER_EXTERNAL_URL: "https://x.onrender.com" }; expect(() => readEnv(d)).toThrow(/DEMO_PASSWORD/); expect(() => readEnv({ ...d, DEMO_PASSWORD: "short" })).toThrow(); expect(readEnv({ ...d, DEMO_PASSWORD: "long enough here" }).APP_MODE).toBe("demo"); });
   it("needs nothing in development", () => expect(readEnv({}).PAYMENT_PROVIDER).toBe("mock"));
 });
 describe("emails", () => {

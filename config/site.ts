@@ -4,9 +4,11 @@
  */
 const pub = (v: string | undefined, fallback: string) => (v && v.trim() ? v.trim() : fallback);
 
+/** Without a configured address: the page's own in the browser, the host's on Render, otherwise this machine. */
+const here = typeof window !== "undefined" ? window.location.origin : pub(process.env.RENDER_EXTERNAL_URL, "http://localhost:3000");
 export const site = {
   name: pub(process.env.NEXT_PUBLIC_SITE_NAME, "86,400"),
-  url: pub(process.env.NEXT_PUBLIC_SITE_URL, "http://localhost:3000").replace(/\/$/, ""),
+  url: pub(process.env.NEXT_PUBLIC_SITE_URL, here).replace(/\/$/, ""),
   tagline: "Leave your mark on time.",
   headline: ["There are 86,400 seconds in a day.", "Which one belongs to you?"] as const,
   description:

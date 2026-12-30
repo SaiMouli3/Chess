@@ -1,6 +1,7 @@
 import "./server-only";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { sql } from "./db";
 import { env } from "./env";
 
 /** All objects are private. The media route decides who may read them. */
@@ -26,4 +27,10 @@ const supabase: Storage = {
   async get(key) { const r = await supa("GET", key); if (r.status === 404 || r.status === 400) return null; if (!r.ok) throw new Error(`Storage answered ${r.status}`); return new Uint8Array(await r.arrayBuffer()); },
   async remove(key) { const r = await supa("DELETE", key); if (!r.ok && r.status !== 404 && r.status !== 400) throw new Error(`Storage answered ${r.status}`); },
 };
-export const storage = () => (env().STORAGE_DRIVER === "supabase" ? supabase : local);
+/** For small demonstrations whose disk does not last. */
+const database: Storage = {
+  async put(key, data, mime) { await sql(`insert into stored_files (key, mime, data) values ($1,$2,$3) on conflict (key) do update set mime = excluded.mime, data = excluded.data`, [check(key), mime, Buffer.from(data)]); },
+  async get(key) { const [f] = await sql<{ data: Uint8Array }>(`select data from stored_files where key = $1`, [check(key)]); return f ? new Uint8Array(f.data) : null; },
+  async remove(key) { await sql(`delete from stored_files where key = $1`, [check(key)]); },
+};
+export const storage = () => ({ supabase, database, local })[env().STORAGE_DRIVER];

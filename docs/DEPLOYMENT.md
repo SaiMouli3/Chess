@@ -27,6 +27,7 @@
 | `WORKER_INLINE` | No | `true` runs jobs inside the web process |
 | `VIDEO_WORKER` | No | `external` when only the worker has `ffmpeg` |
 | `FFMPEG_PATH` | No | Defaults to `ffmpeg` |
+| `DEMO_PASSWORD` | Hosted demonstrations only | 12+ characters. Ignored outside `demo` mode |
 | `APP_MODE` | No | Leave unset. `demo` enables simulated payments and must never be used for a real site |
 
 ## Steps
@@ -46,6 +47,8 @@
 Set `NODE_ENV=production` for the worker and the scripts too, so that they load the same settings as the site.
 
 The host's proxy must set `X-Real-IP`, or append the visitor's address to `X-Forwarded-For`, and must overwrite any `X-Real-IP` a visitor sends. Rate limits depend on it.
+
+The `Dockerfile` contains everything needed, including `ffmpeg`. The same image runs the site (`npm start`), `npm run migrate` and `npm run worker`. Pass the `NEXT_PUBLIC_…` values as build arguments. Making a film failed with 512 MB of memory, so give the worker more.
 
 ## Rolling back
 

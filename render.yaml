@@ -1,0 +1,32 @@
+# A private demonstration: simulated payments and fictional stories. Setup: docs/DEMO.md
+services:
+  - type: web
+    name: seconds-demo
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: claude/serene-fermi-9bs18l
+    autoDeploy: false
+    healthCheckPath: /api/time
+    dockerCommand: npm run start:hosted-demo
+    envVars:
+      - key: APP_MODE
+        value: demo
+      - key: STORAGE_DRIVER
+        value: database
+      # Making films needs more memory and processor than the free plan has. This hides the option.
+      - key: FFMPEG_PATH
+        value: disabled
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seconds-demo-db
+          property: connectionString
+      # Render asks for this once. 12+ characters. Never write it in this file.
+      - key: DEMO_PASSWORD
+        sync: false
+databases:
+  - name: seconds-demo-db
+    plan: free
+    region: oregon

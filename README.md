@@ -43,5 +43,6 @@ Stop the development server before running `migrate` or `seed` on the embedded d
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Deployment, environment variables, backup and recovery](docs/DEPLOYMENT.md)
+- [Private demonstration on Render](docs/DEMO.md)
 - [Launch checklist and security checklist](docs/LAUNCH.md)
 - [Project checklist and test results](docs/CHECKLIST.md)
